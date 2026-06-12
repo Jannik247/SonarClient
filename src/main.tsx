@@ -250,6 +250,7 @@ function App() {
 
   const logs = state.logs.slice(-8).reverse();
   const skinName = selectedAccount?.name.trim() || "Steve";
+  const selectedServer = selectedProfile?.server.trim() || "Kein Server";
 
   return (
     <div className="app">
@@ -470,7 +471,27 @@ function App() {
                 </div>
               }
             >
+              <div className="panel-status-grid">
+                <div>
+                  <span>Aktiv</span>
+                  <strong>{selectedProfile?.name ?? "Keine Instanz"}</strong>
+                </div>
+                <div>
+                  <span>RAM</span>
+                  <strong>{selectedProfile ? `${selectedProfile.memory} MB` : "-"}</strong>
+                </div>
+              </div>
               <div className="profile-list">
+                {state.profiles.length === 0 && (
+                  <div className="empty-state">
+                    <Boxes size={24} />
+                    <strong>Keine Instanzen</strong>
+                    <span>Erstelle eine Instanz, um Version und RAM zu setzen.</span>
+                    <button className="ghost compact" onClick={() => void createProfile()}>
+                      <Plus size={16} /> Neu
+                    </button>
+                  </div>
+                )}
                 {state.profiles.map((profile) => (
                   <button
                     key={profile.id}
@@ -509,6 +530,16 @@ function App() {
             </Panel>
 
             <Panel title="ACCOUNTS" meta={`${state.accounts.length} Accounts`} highlight={activeSection === "accounts"}>
+              <div className="panel-status-grid">
+                <div>
+                  <span>Ausgewaehlt</span>
+                  <strong>{selectedAccount?.name ?? "Steve"}</strong>
+                </div>
+                <div>
+                  <span>Typ</span>
+                  <strong>{selectedAccount?.kind ?? "Offline"}</strong>
+                </div>
+              </div>
               <div className="login-card">
                 <button className="primary" disabled={loginPolling} onClick={() => void beginMicrosoftLogin()}>
                   <LogIn size={16} /> {loginPolling ? "Warte..." : "Microsoft Login"}
@@ -517,7 +548,13 @@ function App() {
               </div>
               {notice && <p className="notice">{notice}</p>}
               <div className="account-list">
-                {state.accounts.length === 0 && <p className="empty">Noch keine Accounts.</p>}
+                {state.accounts.length === 0 && (
+                  <div className="empty-state">
+                    <Users size={24} />
+                    <strong>Steve-Modus aktiv</strong>
+                    <span>Microsoft Login bleibt hier, sobald Mojang/Microsoft sauber antwortet.</span>
+                  </div>
+                )}
                 {state.accounts.map((account) => (
                   <div
                     key={account.id}
@@ -553,8 +590,20 @@ function App() {
             </Panel>
 
             <Panel title="PROFIL" meta="Aenderungen" highlight={activeSection === "settings"}>
-              {draft && (
+              {draft ? (
                 <form className="editor" onSubmit={(event) => event.preventDefault()}>
+                  <div className="profile-summary">
+                    <div>
+                      <span>Loader</span>
+                      <strong>
+                        {draft.loader} - {draft.version}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>Server</span>
+                      <strong>{draft.server.trim() || "Kein Server"}</strong>
+                    </div>
+                  </div>
                   <label>
                     Name
                     <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
@@ -637,6 +686,15 @@ function App() {
                     <Save size={16} /> Speichern
                   </button>
                 </form>
+              ) : (
+                <div className="empty-state">
+                  <Settings size={24} />
+                  <strong>Kein Profil offen</strong>
+                  <span>Lege zuerst eine Instanz an, dann kannst du sie hier bearbeiten.</span>
+                  <button className="ghost compact" onClick={() => void createProfile()}>
+                    <Plus size={16} /> Instanz erstellen
+                  </button>
+                </div>
               )}
             </Panel>
           </aside>
