@@ -297,6 +297,11 @@ fn load_quickplay_servers() -> Result<Vec<ServerEntry>, String> {
 }
 
 #[tauri::command]
+async fn load_version_options(game_version: Option<String>) -> Result<minecraft::VersionOptions, String> {
+    minecraft::load_version_options(game_version).await
+}
+
+#[tauri::command]
 fn minimize_window(window: tauri::Window) -> Result<(), String> {
     window.minimize().map_err(|err| format!("Fenster konnte nicht minimiert werden: {err}"))
 }
@@ -822,6 +827,7 @@ pub fn run() {
             start_microsoft_login,
             launch_profile,
             load_quickplay_servers,
+            load_version_options,
             minimize_window,
             toggle_window_maximize,
             close_window,
