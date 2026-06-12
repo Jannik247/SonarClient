@@ -166,8 +166,12 @@ function App() {
     );
   }
 
-  async function saveSettings() {
-    await run(() => refresh(invoke<LauncherState>("save_settings", { settings: settingsDraft })));
+  async function saveEditor() {
+    if (!draft) return;
+    await run(async () => {
+      await invoke<LauncherState>("save_profile", { profile: { ...draft, memory: Number(draft.memory) || 4096 } });
+      return refresh(invoke<LauncherState>("save_settings", { settings: settingsDraft }));
+    });
   }
 
   async function launch() {
@@ -561,9 +565,6 @@ function App() {
                   <button className="panel-icon" title="Instanzenmanager" aria-label="Instanzenmanager" onClick={openInstanceManager}>
                     <Settings size={16} />
                   </button>
-                  <button className="panel-icon" title="Neue Instanz" aria-label="Neue Instanz" onClick={() => void createProfile()}>
-                    <Plus size={16} />
-                  </button>
                 </div>
               }
             >
@@ -610,19 +611,22 @@ function App() {
                   </button>
                 ))}
               </div>
-              <div className="panel-actions">
-                <button className="ghost" onClick={() => void createProfile()}>
-                  <Plus size={16} /> Neu
-                </button>
-                <button
-                  className="ghost danger"
-                  onClick={() =>
-                    selectedProfile && void run(() => refresh(invoke<LauncherState>("delete_profile", { id: selectedProfile.id })))
-                  }
-                >
-                  <Trash2 size={16} /> Loeschen
-                </button>
-              </div>
+              {state.profiles.length > 0 && (
+                <div className="panel-actions">
+                  <button className="ghost" onClick={() => void createProfile()}>
+                    <Plus size={16} /> Neu
+                  </button>
+                  <button
+                    className="ghost danger"
+                    disabled={!selectedProfile}
+                    onClick={() =>
+                      selectedProfile && void run(() => refresh(invoke<LauncherState>("delete_profile", { id: selectedProfile.id })))
+                    }
+                  >
+                    <Trash2 size={16} /> Loeschen
+                  </button>
+                </div>
+              )}
             </Panel>
 
             <Panel title="PROFIL" meta="Aenderungen" highlight={activeSection === "settings"}>
@@ -714,12 +718,9 @@ function App() {
                         />
                       </label>
                     </div>
-                    <button className="ghost" type="button" onClick={() => void saveSettings()}>
-                      <Save size={16} /> Setup speichern
-                    </button>
                   </div>
-                  <button className="primary" onClick={() => void saveDraft()}>
-                    <Save size={16} /> Speichern
+                  <button className="primary" onClick={() => void saveEditor()}>
+                    <Save size={16} /> Aenderungen speichern
                   </button>
                 </form>
               ) : (
