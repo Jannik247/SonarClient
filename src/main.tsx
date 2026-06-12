@@ -12,7 +12,6 @@ import {
   Save,
   Settings,
   Trash2,
-  Users,
   X,
   Minus,
   Square,
@@ -71,7 +70,7 @@ type LauncherState = {
   logs: string[];
 };
 
-type SectionId = "play" | "instances" | "instanceManager" | "accounts" | "log" | "settings";
+type SectionId = "play" | "instances" | "instanceManager" | "log" | "settings";
 
 const emptyState: LauncherState = {
   accounts: [],
@@ -93,6 +92,7 @@ function App() {
   const [settingsDraft, setSettingsDraft] = useState<LauncherSettings>(emptyState.settings);
   const [quickplay, setQuickplay] = useState<ServerEntry[]>([]);
   const [loginPolling, setLoginPolling] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>("play");
   const [instancesPulse, setInstancesPulse] = useState(0);
   const [notice, setNotice] = useState("");
@@ -104,7 +104,7 @@ function App() {
   );
 
   const selectedAccount = useMemo(
-    () => state.accounts.find((account) => account.id === selectedAccountId) ?? state.accounts[0],
+    () => state.accounts.find((account) => account.id === selectedAccountId),
     [state.accounts, selectedAccountId],
   );
 
@@ -143,7 +143,7 @@ function App() {
     if (!result.profiles.some((profile) => profile.id === selectedProfileId)) {
       setSelectedProfileId(result.profiles[0]?.id ?? "");
     }
-    if (!result.accounts.some((account) => account.id === selectedAccountId)) {
+    if (selectedAccountId && !result.accounts.some((account) => account.id === selectedAccountId)) {
       setSelectedAccountId(result.accounts[0]?.id ?? "");
     }
     return result;
@@ -183,28 +183,25 @@ function App() {
 
   function showInstancesPanel() {
     setActiveSection("instances");
+    setAccountMenuOpen(false);
     pulseInstancesPanel();
   }
 
   function openInstanceManager() {
     setActiveSection("instanceManager");
+    setAccountMenuOpen(false);
     pulseInstancesPanel();
-  }
-
-  function showAccounts() {
-    setActiveSection("accounts");
-    setNotice("");
   }
 
   async function beginMicrosoftLogin() {
     const clientId = settingsDraft.client_id.trim();
     if (!clientId) {
       setActiveSection("settings");
+      setAccountMenuOpen(false);
       setNotice("Client ID fehlt: Das ist die Application/Client ID deiner Microsoft App-Registrierung.");
       return;
     }
 
-    setActiveSection("accounts");
     setNotice("Browser oeffnet. Melde dich dort bei Microsoft an.");
     setLoginPolling(true);
 
@@ -214,6 +211,7 @@ function App() {
       setSettingsDraft(result.state.settings);
       setSelectedAccountId(result.account_id);
       setNotice(result.message);
+      setAccountMenuOpen(false);
     } catch (error) {
       setNotice(String(error));
     } finally {
@@ -260,7 +258,15 @@ function App() {
         <div className="brand-mark">
           <img src={sonarLogo} alt="SonarClient" />
         </div>
-        <NavButton active={activeSection === "play"} icon={<Gamepad2 />} label="Spielen" onClick={() => setActiveSection("play")} />
+        <NavButton
+          active={activeSection === "play"}
+          icon={<Gamepad2 />}
+          label="Spielen"
+          onClick={() => {
+            setActiveSection("play");
+            setAccountMenuOpen(false);
+          }}
+        />
         <NavButton
           active={activeSection === "instances" || activeSection === "instanceManager"}
           icon={<Boxes />}
@@ -269,17 +275,22 @@ function App() {
           onDoubleClick={openInstanceManager}
         />
         <NavButton
-          active={activeSection === "accounts"}
-          icon={<Users />}
-          label="Accounts"
-          onClick={() => setActiveSection("accounts")}
+          active={activeSection === "log"}
+          icon={<Newspaper />}
+          label="Log"
+          onClick={() => {
+            setActiveSection("log");
+            setAccountMenuOpen(false);
+          }}
         />
-        <NavButton active={activeSection === "log"} icon={<Newspaper />} label="Log" onClick={() => setActiveSection("log")} />
         <NavButton
           active={activeSection === "settings"}
           icon={<Settings />}
           label="Setup"
-          onClick={() => setActiveSection("settings")}
+          onClick={() => {
+            setActiveSection("settings");
+            setAccountMenuOpen(false);
+          }}
         />
       </aside>
 
@@ -293,17 +304,68 @@ function App() {
           </div>
           <div className="drag-fill drag-region" data-tauri-drag-region onMouseDown={startAppWindowDrag} />
           <div className="window-tools">
-            <select value={selectedAccountId} onChange={(event) => setSelectedAccountId(event.target.value)}>
-              <option value="">Steve</option>
-              {state.accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </select>
-            <button className="ghost" onClick={showAccounts}>
-              <Users size={16} /> Accounts
-            </button>
+            <div className="account-menu">
+              <button className="account-trigger" onClick={() => setAccountMenuOpen((open) => !open)}>
+                <img src={`https://mc-heads.net/avatar/${encodeURIComponent(skinName)}/32`} alt="" />
+                <span>
+                  <strong>{selectedAccount?.name ?? "Steve"}</strong>
+                  <em>{selectedAccount?.kind ?? "Offline"}</em>
+                </span>
+              </button>
+                  {accountMenuOpen && (
+                <div className="account-popover">
+                  <div className="account-popover-head">
+                    <strong>Hot Swap</strong>
+                    <span>{state.accounts.length} Accounts</span>
+                  </div>
+                  <button
+                    className={`account-option ${!selectedAccountId ? "active" : ""}`}
+                    onClick={() => {
+                      setSelectedAccountId("");
+                      setNotice("");
+                      setAccountMenuOpen(false);
+                    }}
+                  >
+                    <img src="https://mc-heads.net/avatar/Steve/32" alt="" />
+                    <span>
+                      <strong>Steve</strong>
+                      <em>Offline</em>
+                    </span>
+                  </button>
+                  {state.accounts.map((account) => (
+                    <div key={account.id} className={`account-option account-option-row ${account.id === selectedAccountId ? "active" : ""}`}>
+                      <button
+                        className="account-pick"
+                        onClick={() => {
+                          setSelectedAccountId(account.id);
+                          setNotice("");
+                          setAccountMenuOpen(false);
+                        }}
+                      >
+                        <img src={`https://mc-heads.net/avatar/${encodeURIComponent(account.name)}/32`} alt="" />
+                        <span>
+                          <strong>{account.name}</strong>
+                          <em>{account.kind}</em>
+                        </span>
+                      </button>
+                      <button
+                        className="tiny"
+                        title="Account entfernen"
+                        onClick={() => {
+                          void run(() => refresh(invoke<LauncherState>("remove_account", { id: account.id })));
+                        }}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                  <button className="account-login" disabled={loginPolling} onClick={() => void beginMicrosoftLogin()}>
+                    <LogIn size={16} /> {loginPolling ? "Warte..." : "Microsoft Login"}
+                  </button>
+                  {notice && <p className="notice account-notice">{notice}</p>}
+                </div>
+              )}
+            </div>
             <button className="chrome" onClick={() => void minimizeAppWindow()}>
               <Minus size={16} />
             </button>
@@ -560,66 +622,6 @@ function App() {
                 >
                   <Trash2 size={16} /> Loeschen
                 </button>
-              </div>
-            </Panel>
-
-            <Panel title="ACCOUNTS" meta={`${state.accounts.length} Accounts`} highlight={activeSection === "accounts"}>
-              <div className="panel-status-grid">
-                <div>
-                  <span>Ausgewaehlt</span>
-                  <strong>{selectedAccount?.name ?? "Steve"}</strong>
-                </div>
-                <div>
-                  <span>Typ</span>
-                  <strong>{selectedAccount?.kind ?? "Offline"}</strong>
-                </div>
-              </div>
-              <div className="login-card">
-                <button className="primary" disabled={loginPolling} onClick={() => void beginMicrosoftLogin()}>
-                  <LogIn size={16} /> {loginPolling ? "Warte..." : "Microsoft Login"}
-                </button>
-                <p className="login-hint">Offizielle Microsoft-Seite im Browser, Rueckmeldung danach hier und im Browser.</p>
-              </div>
-              {notice && <p className="notice">{notice}</p>}
-              <div className="account-list">
-                {state.accounts.length === 0 && (
-                  <div className="empty-state">
-                    <Users size={24} />
-                    <strong>Steve-Modus aktiv</strong>
-                    <span>Microsoft Login bleibt hier, sobald Mojang/Microsoft sauber antwortet.</span>
-                  </div>
-                )}
-                {state.accounts.map((account) => (
-                  <div
-                    key={account.id}
-                    className={`account-row ${account.id === selectedAccountId ? "active" : ""}`}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedAccountId(account.id);
-                      setActiveSection("accounts");
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        setSelectedAccountId(account.id);
-                        setActiveSection("accounts");
-                      }
-                    }}
-                  >
-                    <img src={`https://mc-heads.net/avatar/${encodeURIComponent(account.name)}/32`} alt="" />
-                    <strong>{account.name}</strong>
-                    <em>{account.kind}</em>
-                    <button
-                      className="tiny"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void run(() => refresh(invoke<LauncherState>("remove_account", { id: account.id })));
-                      }}
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))}
               </div>
             </Panel>
 
