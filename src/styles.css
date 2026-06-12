@@ -58,6 +58,14 @@ button {
   overflow: hidden;
   background: rgba(0, 0, 0, 0.6);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13), 0 18px 34px rgba(0, 0, 0, 0.42);
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.brand-mark:hover {
+  box-shadow: inset 0 0 0 1px rgba(42, 204, 230, 0.42), 0 18px 34px rgba(0, 0, 0, 0.42);
+  transform: translateY(-1px);
 }
 
 .brand-mark img {
@@ -67,6 +75,7 @@ button {
 }
 
 .nav-button {
+  position: relative;
   width: 70px;
   height: 64px;
   border-radius: 12px;
@@ -80,14 +89,46 @@ button {
     background 160ms ease,
     box-shadow 160ms ease,
     transform 160ms ease;
+  overflow: hidden;
+}
+
+.nav-button::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 999px;
+  background: #2acce6;
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.nav-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.13) 46%, transparent 68%);
+  opacity: 0;
+  transform: translateX(-120%);
+  transition:
+    opacity 180ms ease,
+    transform 360ms ease;
 }
 
 .nav-button svg {
+  position: relative;
   width: 24px;
   height: 24px;
+  transition: transform 160ms ease;
 }
 
 .nav-button span {
+  position: relative;
   max-width: 64px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -105,6 +146,20 @@ button {
 
 .nav-button.active {
   transform: translateX(2px);
+}
+
+.nav-button.active::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.nav-button:hover::after {
+  opacity: 1;
+  transform: translateX(120%);
+}
+
+.nav-button:hover svg {
+  transform: translateY(-1px) scale(1.05);
 }
 
 .content {
@@ -183,11 +238,16 @@ input {
   color: white;
   padding: 0 10px;
   outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
 }
 
 select:focus,
 input:focus {
   border-color: rgba(42, 204, 230, 0.8);
+  box-shadow: 0 0 0 3px rgba(42, 204, 230, 0.1);
 }
 
 .ghost,
@@ -202,11 +262,16 @@ input:focus {
   padding: 0 13px;
   color: white;
   background: rgba(255, 255, 255, 0.09);
+  transition:
+    background 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
 }
 
 .ghost:hover,
 .chrome:hover {
   background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-1px);
 }
 
 .chrome {
@@ -222,6 +287,12 @@ input:focus {
 .primary {
   background: linear-gradient(180deg, #25c9e6, #176bd8);
   font-weight: 900;
+  box-shadow: 0 10px 24px rgba(23, 107, 216, 0.2);
+}
+
+.primary:hover {
+  box-shadow: 0 14px 30px rgba(23, 107, 216, 0.32);
+  transform: translateY(-1px);
 }
 
 .compact {
@@ -264,6 +335,12 @@ input:focus {
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 42px, rgba(255, 255, 255, 0.015) 42px 84px),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 58px, rgba(20, 24, 30, 0.95) 58px 116px),
     linear-gradient(145deg, #111317, #090b10 60%, #14101b);
+  background-size:
+    auto,
+    100% 168px,
+    232px 100%,
+    auto;
+  animation: hero-drift 18s linear infinite;
 }
 
 .hero-title {
@@ -300,6 +377,7 @@ input:focus {
   place-items: center;
   pointer-events: none;
   filter: drop-shadow(0 26px 34px rgba(0, 0, 0, 0.58));
+  animation: skin-idle 5.8s ease-in-out infinite;
 }
 
 .skin-render {
@@ -326,6 +404,15 @@ input:focus {
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: linear-gradient(180deg, rgba(49, 150, 236, 0.96), rgba(25, 86, 178, 0.98));
   box-shadow: 0 18px 45px rgba(0, 0, 0, 0.42);
+  animation: play-card-enter 360ms ease-out both;
+  transition:
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.play-card:hover {
+  transform: translateX(-50%) translateY(-2px);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
 .play-button,
@@ -337,6 +424,19 @@ input:focus {
   place-items: center;
   color: white;
   background: rgba(255, 255, 255, 0.16);
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+
+.play-button:not(:disabled) {
+  animation: play-pulse 2.6s ease-in-out infinite;
+}
+
+.play-button:not(:disabled):hover,
+.switch-button:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: scale(1.04);
 }
 
 .play-button:disabled {
@@ -372,6 +472,7 @@ input:focus {
   color: #aeb4bd;
   background: rgba(25, 28, 36, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.12);
+  animation: quick-play-enter 420ms ease-out both;
 }
 
 .quick-play span {
@@ -395,10 +496,14 @@ input:focus {
   color: #e7ebf2;
   background: transparent;
   font-weight: 800;
+  transition:
+    color 140ms ease,
+    transform 140ms ease;
 }
 
 .quick-server:hover {
   color: #43dce9;
+  transform: translateY(-1px);
 }
 
 .instance-manager {
@@ -409,6 +514,7 @@ input:focus {
   background:
     linear-gradient(160deg, rgba(19, 28, 38, 0.94), rgba(7, 9, 13, 0.97) 62%),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 64px);
+  animation: surface-enter 260ms ease-out both;
 }
 
 .manager-header,
@@ -447,6 +553,7 @@ input:focus {
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(6, 8, 12, 0.56);
+  animation: surface-enter 340ms ease-out both;
 }
 
 .manager-list {
@@ -532,6 +639,7 @@ input:focus {
 }
 
 .panel {
+  animation: surface-enter 260ms ease-out both;
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease,
@@ -571,10 +679,14 @@ input:focus {
   border-radius: 8px;
   color: white;
   background: rgba(255, 255, 255, 0.09);
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
 }
 
 .panel-icon:hover {
   background: rgba(42, 204, 230, 0.24);
+  transform: translateY(-1px) rotate(4deg);
 }
 
 .profile-list,
@@ -605,6 +717,10 @@ input:focus {
   border-radius: 11px;
   color: #c8ced7;
   background: rgba(255, 255, 255, 0.045);
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    transform 160ms ease;
 }
 
 .profile-row.active,
@@ -613,6 +729,11 @@ input:focus {
 .account-row:hover {
   color: white;
   background: rgba(42, 204, 230, 0.18);
+}
+
+.profile-row:hover,
+.account-row:hover {
+  transform: translateY(-1px);
 }
 
 .profile-row strong,
@@ -809,5 +930,92 @@ code::-webkit-scrollbar-thumb {
     border-color: rgba(42, 204, 230, 0.55);
     box-shadow: 0 0 0 1px rgba(42, 204, 230, 0.12), 0 24px 70px rgba(0, 0, 0, 0.42);
     transform: translateX(0);
+  }
+}
+
+@keyframes surface-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes play-card-enter {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes quick-play-enter {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes hero-drift {
+  0% {
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0 0;
+  }
+
+  100% {
+    background-position:
+      0 0,
+      0 168px,
+      232px 0,
+      0 0;
+  }
+}
+
+@keyframes skin-idle {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0);
+  }
+
+  50% {
+    transform: translate(-50%, -50%) translateY(-8px);
+  }
+}
+
+@keyframes play-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.18);
+  }
+
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 255, 255, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
   }
 }
