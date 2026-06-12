@@ -18,7 +18,6 @@ import {
   Square,
 } from "lucide-react";
 import sonarLogo from "./assets/sonar-logo.png";
-import sonarWordmark from "./assets/sonar-wordmark.png";
 import "./styles.css";
 
 const appWindow = getCurrentWindow();
@@ -267,7 +266,6 @@ function App() {
       <main className="content">
         <header className="topbar">
           <div className="title-block drag-region" data-tauri-drag-region onMouseDown={startAppWindowDrag}>
-            <img className="wordmark" src={sonarWordmark} alt="SonarClient" />
             <div>
               <div className="eyebrow">Launcher</div>
               <h1>{selectedProfile?.name ?? "SonarClient"}</h1>

@@ -133,15 +133,6 @@ button {
   flex: 1 1 auto;
 }
 
-.wordmark {
-  width: 220px;
-  height: 46px;
-  object-fit: cover;
-  object-position: center;
-  border-radius: 9px;
-  opacity: 0.96;
-}
-
 .eyebrow {
   color: #9da7b6;
   font-size: 12px;
