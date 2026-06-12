@@ -69,7 +69,7 @@ type LauncherState = {
   logs: string[];
 };
 
-type SectionId = "play" | "instances" | "accounts" | "log" | "settings";
+type SectionId = "play" | "instances" | "instanceManager" | "accounts" | "log" | "settings";
 
 const emptyState: LauncherState = {
   accounts: [],
@@ -92,6 +92,7 @@ function App() {
   const [quickplay, setQuickplay] = useState<ServerEntry[]>([]);
   const [loginPolling, setLoginPolling] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>("play");
+  const [instancesPulse, setInstancesPulse] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -152,7 +153,8 @@ function App() {
     setState(result);
     setSelectedProfileId(profile?.id ?? "");
     setDraft(profile ?? null);
-    setActiveSection("instances");
+    setActiveSection(activeSection === "instanceManager" ? "instanceManager" : "instances");
+    pulseInstancesPanel();
   }
 
   async function saveDraft() {
@@ -171,6 +173,20 @@ function App() {
     await run(() =>
       refresh(invoke<LauncherState>("launch_profile", { profileId: selectedProfile.id, accountId: selectedAccountId || null })),
     );
+  }
+
+  function pulseInstancesPanel() {
+    setInstancesPulse((value) => value + 1);
+  }
+
+  function showInstancesPanel() {
+    setActiveSection("instances");
+    pulseInstancesPanel();
+  }
+
+  function openInstanceManager() {
+    setActiveSection("instanceManager");
+    pulseInstancesPanel();
   }
 
   function showAccounts() {
@@ -243,10 +259,11 @@ function App() {
         </div>
         <NavButton active={activeSection === "play"} icon={<Gamepad2 />} label="Spielen" onClick={() => setActiveSection("play")} />
         <NavButton
-          active={activeSection === "instances"}
+          active={activeSection === "instances" || activeSection === "instanceManager"}
           icon={<Boxes />}
           label="Instanzen"
-          onClick={() => setActiveSection("instances")}
+          onClick={showInstancesPanel}
+          onDoubleClick={openInstanceManager}
         />
         <NavButton
           active={activeSection === "accounts"}
@@ -297,54 +314,160 @@ function App() {
         </header>
 
         <section className="workspace">
-          <section className={`hero ${activeSection === "play" ? "section-active" : ""}`}>
-            <div className="hero-bg" />
-            <div className="hero-title">
-              <h2>{skinName}</h2>
-              <p>
-                {selectedProfile?.loader ?? "Fabric"} - {selectedProfile?.version ?? "latest-release"}
-              </p>
-            </div>
-            <SkinRender name={skinName} />
-            <div className="play-card">
-              <button className="play-button" disabled={busy} onClick={() => void launch()}>
-                <Play fill="currentColor" size={32} />
-              </button>
-              <div>
-                <strong>{busy ? "Arbeite..." : `Starte ${selectedProfile?.version ?? ""}`}</strong>
-                <span>{selectedProfile?.loader ?? "Fabric"} - {selectedProfile?.memory ?? 4096} MB</span>
+          {activeSection === "instanceManager" ? (
+            <section className="instance-manager section-active">
+              <div className="manager-header">
+                <div>
+                  <div className="eyebrow">Instanzen</div>
+                  <h2>Instanzenmanager</h2>
+                </div>
+                <div className="manager-actions">
+                  <button className="ghost" type="button" onClick={() => void createProfile()}>
+                    <Plus size={16} /> Neu
+                  </button>
+                  <button className="primary" type="button" disabled={!draft || busy} onClick={() => void saveDraft()}>
+                    <Save size={16} /> Speichern
+                  </button>
+                </div>
               </div>
-              <button className="switch-button" onClick={() => void saveDraft()}>
-                <Save size={22} />
-              </button>
-            </div>
-            <div className="quick-play">
-              <span>QUICK PLAY</span>
-              {quickplay.length === 0 && <em>Keine Serverliste gefunden</em>}
-              {quickplay.map((server) => (
-                <button
-                  key={`${server.name}-${server.ip}`}
-                  className="quick-server"
-                  title={server.ip}
-                  onClick={() => {
-                    if (draft) setDraft({ ...draft, server: server.ip });
-                    setActiveSection("settings");
-                  }}
-                >
-                  {server.name || server.ip}
+
+              <div className="manager-body">
+                <div className="manager-list" aria-label="Instanzen">
+                  {state.profiles.length === 0 && <p className="empty">Keine Instanzen.</p>}
+                  {state.profiles.map((profile) => (
+                    <button
+                      key={profile.id}
+                      className={`manager-row ${profile.id === selectedProfile?.id ? "active" : ""}`}
+                      onClick={() => {
+                        setSelectedProfileId(profile.id);
+                        setDraft({ ...profile });
+                      }}
+                    >
+                      <div>
+                        <strong>{profile.name}</strong>
+                        <span>
+                          {profile.loader} - {profile.version}
+                        </span>
+                      </div>
+                      <em>{profile.memory} MB</em>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="manager-detail">
+                  {draft ? (
+                    <>
+                      <div className="manager-detail-title">
+                        <h3>{draft.name}</h3>
+                        <span>{draft.server || "Kein Server"}</span>
+                      </div>
+                      <form className="editor manager-editor" onSubmit={(event) => event.preventDefault()}>
+                        <label>
+                          Name
+                          <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+                        </label>
+                        <div className="two">
+                          <label>
+                            Loader
+                            <select value={draft.loader} onChange={(event) => setDraft({ ...draft, loader: event.target.value })}>
+                              <option>Fabric</option>
+                              <option>Vanilla</option>
+                            </select>
+                          </label>
+                          <label>
+                            Version
+                            <input value={draft.version} onChange={(event) => setDraft({ ...draft, version: event.target.value })} />
+                          </label>
+                        </div>
+                        <label>
+                          Loader Version
+                          <input
+                            value={draft.loader_version}
+                            placeholder="latest"
+                            onChange={(event) => setDraft({ ...draft, loader_version: event.target.value })}
+                          />
+                        </label>
+                        <div className="two">
+                          <label>
+                            RAM
+                            <input
+                              type="number"
+                              min={1024}
+                              step={512}
+                              value={draft.memory}
+                              onChange={(event) => setDraft({ ...draft, memory: Number(event.target.value) })}
+                            />
+                          </label>
+                          <label>
+                            Server
+                            <input value={draft.server} onChange={(event) => setDraft({ ...draft, server: event.target.value })} />
+                          </label>
+                        </div>
+                      </form>
+                    </>
+                  ) : (
+                    <p className="empty">Keine Instanz ausgewaehlt.</p>
+                  )}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <section className={`hero ${activeSection === "play" ? "section-active" : ""}`}>
+              <div className="hero-bg" />
+              <div className="hero-title">
+                <h2>{skinName}</h2>
+                <p>
+                  {selectedProfile?.loader ?? "Fabric"} - {selectedProfile?.version ?? "latest-release"}
+                </p>
+              </div>
+              <SkinRender name={skinName} />
+              <div className="play-card">
+                <button className="play-button" disabled={busy} onClick={() => void launch()}>
+                  <Play fill="currentColor" size={32} />
                 </button>
-              ))}
-            </div>
-          </section>
+                <div>
+                  <strong>{busy ? "Arbeite..." : `Starte ${selectedProfile?.version ?? ""}`}</strong>
+                  <span>{selectedProfile?.loader ?? "Fabric"} - {selectedProfile?.memory ?? 4096} MB</span>
+                </div>
+                <button className="switch-button" onClick={() => void saveDraft()}>
+                  <Save size={22} />
+                </button>
+              </div>
+              <div className="quick-play">
+                <span>QUICK PLAY</span>
+                {quickplay.length === 0 && <em>Keine Serverliste gefunden</em>}
+                {quickplay.map((server) => (
+                  <button
+                    key={`${server.name}-${server.ip}`}
+                    className="quick-server"
+                    title={server.ip}
+                    onClick={() => {
+                      if (draft) setDraft({ ...draft, server: server.ip });
+                      setActiveSection("settings");
+                    }}
+                  >
+                    {server.name || server.ip}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           <aside className="right-column">
             <Panel
+              key={`instances-${instancesPulse}`}
               title="INSTANZEN"
-              highlight={activeSection === "instances"}
+              highlight={activeSection === "instances" || activeSection === "instanceManager"}
+              pulse={instancesPulse > 0}
               action={
-                <button className="panel-icon" onClick={() => void createProfile()}>
-                  <Plus size={16} />
-                </button>
+                <div className="panel-tools">
+                  <button className="panel-icon" title="Instanzenmanager" aria-label="Instanzenmanager" onClick={openInstanceManager}>
+                    <Settings size={16} />
+                  </button>
+                  <button className="panel-icon" title="Neue Instanz" aria-label="Neue Instanz" onClick={() => void createProfile()}>
+                    <Plus size={16} />
+                  </button>
+                </div>
               }
             >
               <div className="profile-list">
@@ -355,6 +478,9 @@ function App() {
                     onClick={() => {
                       setSelectedProfileId(profile.id);
                       setActiveSection("instances");
+                    }}
+                    onDoubleClick={(event) => {
+                      if (event.button === 0) openInstanceManager();
                     }}
                   >
                     <div>
@@ -532,9 +658,27 @@ function App() {
   );
 }
 
-function NavButton({ icon, label, active, onClick }: { icon: React.ReactNode; label: string; active?: boolean; onClick?: () => void }) {
+function NavButton({
+  icon,
+  label,
+  active,
+  onClick,
+  onDoubleClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  active?: boolean;
+  onClick?: () => void;
+  onDoubleClick?: () => void;
+}) {
   return (
-    <button className={`nav-button ${active ? "active" : ""}`} onClick={onClick}>
+    <button
+      className={`nav-button ${active ? "active" : ""}`}
+      onClick={onClick}
+      onDoubleClick={(event) => {
+        if (event.button === 0) onDoubleClick?.();
+      }}
+    >
       {icon}
       <span>{label}</span>
     </button>
@@ -546,19 +690,21 @@ function Panel({
   meta,
   action,
   highlight,
+  pulse,
   children,
 }: {
   title: string;
   meta?: string;
   action?: React.ReactNode;
   highlight?: boolean;
+  pulse?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <section className={`panel ${highlight ? "section-active" : ""}`}>
+    <section className={`panel ${highlight ? "section-active" : ""} ${pulse ? "panel-flash" : ""}`}>
       <header>
         <h3>{title}</h3>
-        <span>{action ?? meta}</span>
+        <div className="panel-meta">{action ?? <span>{meta}</span>}</div>
       </header>
       {children}
     </section>
