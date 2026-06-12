@@ -609,6 +609,62 @@ input:focus {
   font-size: 24px;
 }
 
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.preset-card {
+  min-width: 0;
+  display: grid;
+  gap: 9px;
+  padding: 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.preset-card > span {
+  color: #8f98a7;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.preset-chip {
+  min-width: 68px;
+  height: 30px;
+  border-radius: 8px;
+  color: #cfd6e2;
+  background: rgba(255, 255, 255, 0.075);
+  font-size: 12px;
+  font-weight: 900;
+  transition:
+    background 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.preset-chip:hover,
+.preset-chip.active {
+  color: white;
+  background: rgba(42, 204, 230, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(42, 204, 230, 0.32);
+}
+
+.preset-chip:hover {
+  transform: translateY(-1px);
+}
+
 .manager-editor {
   margin-top: 16px;
 }

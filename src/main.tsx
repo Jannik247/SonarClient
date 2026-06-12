@@ -22,6 +22,8 @@ import "./styles.css";
 
 const appWindow = getCurrentWindow();
 const DEFAULT_MICROSOFT_CLIENT_ID = "9604d2ca-ee80-4c5d-8446-e422fab1a763";
+const RAM_PRESETS = [2048, 4096, 6144, 8192];
+const VERSION_SHORTCUTS = ["latest-release", "latest-snapshot"];
 
 type Account = {
   id: string;
@@ -361,6 +363,38 @@ function App() {
                       <div className="manager-detail-title">
                         <h3>{draft.name}</h3>
                         <span>{draft.server || "Kein Server"}</span>
+                      </div>
+                      <div className="preset-grid">
+                        <div className="preset-card">
+                          <span>RAM Presets</span>
+                          <div className="preset-row">
+                            {RAM_PRESETS.map((memory) => (
+                              <button
+                                key={memory}
+                                className={`preset-chip ${draft.memory === memory ? "active" : ""}`}
+                                type="button"
+                                onClick={() => setDraft({ ...draft, memory })}
+                              >
+                                {memory / 1024} GB
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="preset-card">
+                          <span>Version</span>
+                          <div className="preset-row">
+                            {VERSION_SHORTCUTS.map((version) => (
+                              <button
+                                key={version}
+                                className={`preset-chip ${draft.version === version ? "active" : ""}`}
+                                type="button"
+                                onClick={() => setDraft({ ...draft, version })}
+                              >
+                                {version === "latest-release" ? "Release" : "Snapshot"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                       <form className="editor manager-editor" onSubmit={(event) => event.preventDefault()}>
                         <label>
