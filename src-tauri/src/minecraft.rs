@@ -1,5 +1,5 @@
 use reqwest::Client;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     collections::HashMap,
@@ -37,6 +37,12 @@ pub struct LaunchAccount {
     pub user_type: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct VersionOptions {
+    minecraft_versions: Vec<String>,
+    fabric_loader_versions: Vec<String>,
+}
+
 #[derive(Debug, Deserialize)]
 struct VersionManifest {
     latest: LatestVersions,
@@ -53,6 +59,8 @@ struct LatestVersions {
 struct VersionSummary {
     id: String,
     url: String,
+    #[serde(rename = "type")]
+    version_type: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -234,6 +242,31 @@ pub async fn launch_minecraft(
     Ok(())
 }
 
+pub async fn load_version_options(game_version: Option<String>) -> Result<VersionOptions, String> {
+    let client = Client::new();
+    let manifest: VersionManifest = client
+        .get(VERSION_MANIFEST_URL)
+        .send()
+        .await
+        .map_err(|err| format!("Versionsmanifest konnte nicht geladen werden: {err}"))?
+        .error_for_status()
+        .map_err(|err| format!("Versionsmanifest HTTP Fehler: {err}"))?
+        .json()
+        .await
+        .map_err(|err| format!("Versionsmanifest war ungueltig: {err}"))?;
+
+    let requested = game_version.as_deref().unwrap_or("latest-release");
+    let resolved_game_version = resolve_manifest_version(&manifest, requested);
+    let fabric_loader_versions = load_fabric_loader_versions(&client, &resolved_game_version)
+        .await
+        .unwrap_or_else(|_| vec!["latest".to_string()]);
+
+    Ok(VersionOptions {
+        minecraft_versions: collect_minecraft_versions(&manifest),
+        fabric_loader_versions,
+    })
+}
+
 async fn prepare_version(client: &Client, root_dir: &Path, requested_version: &str) -> Result<VersionFile, String> {
     fs::create_dir_all(root_dir).map_err(|err| format!("Minecraft Ordner konnte nicht erstellt werden: {err}"))?;
 
@@ -278,6 +311,56 @@ async fn prepare_version(client: &Client, root_dir: &Path, requested_version: &s
     download_to(client, &downloads.client.url, &client_jar).await?;
 
     Ok(version)
+}
+
+fn collect_minecraft_versions(manifest: &VersionManifest) -> Vec<String> {
+    let mut versions = vec!["latest-release".to_string(), "latest-snapshot".to_string()];
+
+    for version in manifest
+        .versions
+        .iter()
+        .filter(|version| version.version_type == "release")
+    {
+        if !versions.contains(&version.id) {
+            versions.push(version.id.clone());
+        }
+    }
+
+    versions
+}
+
+fn resolve_manifest_version(manifest: &VersionManifest, requested_version: &str) -> String {
+    match requested_version.trim() {
+        "" | "latest" | "latest-release" => manifest.latest.release.clone(),
+        "latest-snapshot" => manifest.latest.snapshot.clone(),
+        other => other.to_string(),
+    }
+}
+
+async fn load_fabric_loader_versions(
+    client: &Client,
+    game_version: &str,
+) -> Result<Vec<String>, String> {
+    let url = format!("{FABRIC_META_URL}/{game_version}");
+    let versions: Vec<FabricLoaderEntry> = client
+        .get(&url)
+        .send()
+        .await
+        .map_err(|err| format!("Fabric Loaderliste konnte nicht geladen werden: {err}"))?
+        .error_for_status()
+        .map_err(|err| format!("Fabric Loaderliste HTTP Fehler: {err}"))?
+        .json()
+        .await
+        .map_err(|err| format!("Fabric Loaderliste war ungueltig: {err}"))?;
+
+    let mut loader_versions = vec!["latest".to_string()];
+    for version in versions {
+        if !loader_versions.contains(&version.loader.version) {
+            loader_versions.push(version.loader.version);
+        }
+    }
+
+    Ok(loader_versions)
 }
 
 async fn apply_fabric_profile(client: &Client, version: &mut VersionFile, profile: &LaunchProfile) -> Result<(), String> {

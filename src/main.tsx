@@ -50,6 +50,11 @@ type ServerEntry = {
   ip: string;
 };
 
+type VersionOptions = {
+  minecraft_versions: string[];
+  fabric_loader_versions: string[];
+};
+
 type LauncherSettings = {
   client_id: string;
   redirect_uri: string;
@@ -84,12 +89,35 @@ const emptyState: LauncherState = {
   logs: [],
 };
 
+const fallbackVersionOptions: VersionOptions = {
+  minecraft_versions: VERSION_SHORTCUTS,
+  fabric_loader_versions: ["latest"],
+};
+
+function mergeSelectedOption(options: string[], selected?: string) {
+  const value = selected?.trim();
+  if (!value || options.includes(value)) return options;
+  return [value, ...options];
+}
+
+function formatMinecraftVersion(version: string) {
+  if (version === "latest-release") return "Latest Release";
+  if (version === "latest-snapshot") return "Latest Snapshot";
+  return version;
+}
+
+function formatFabricLoaderVersion(version: string) {
+  return version === "latest" ? "Latest" : version;
+}
+
 function App() {
   const [state, setState] = useState<LauncherState>(emptyState);
   const [selectedProfileId, setSelectedProfileId] = useState("");
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [draft, setDraft] = useState<Profile | null>(null);
   const [settingsDraft, setSettingsDraft] = useState<LauncherSettings>(emptyState.settings);
+  const [versionOptions, setVersionOptions] = useState<VersionOptions>(fallbackVersionOptions);
+  const [versionOptionsLoading, setVersionOptionsLoading] = useState(false);
   const [quickplay, setQuickplay] = useState<ServerEntry[]>([]);
   const [loginPolling, setLoginPolling] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -127,6 +155,40 @@ function App() {
       setDraft({ ...selectedProfile });
     }
   }, [selectedProfile?.id]);
+
+  useEffect(() => {
+    const gameVersion = draft?.version || selectedProfile?.version || "latest-release";
+    let disposed = false;
+
+    setVersionOptionsLoading(true);
+    invoke<VersionOptions>("load_version_options", { gameVersion })
+      .then((next) => {
+        if (disposed) return;
+        setVersionOptions({
+          minecraft_versions: mergeSelectedOption(
+            next.minecraft_versions.length ? next.minecraft_versions : fallbackVersionOptions.minecraft_versions,
+            gameVersion,
+          ),
+          fabric_loader_versions: next.fabric_loader_versions.length
+            ? next.fabric_loader_versions
+            : fallbackVersionOptions.fabric_loader_versions,
+        });
+      })
+      .catch(() => {
+        if (disposed) return;
+        setVersionOptions({
+          minecraft_versions: mergeSelectedOption(fallbackVersionOptions.minecraft_versions, gameVersion),
+          fabric_loader_versions: fallbackVersionOptions.fabric_loader_versions,
+        });
+      })
+      .finally(() => {
+        if (!disposed) setVersionOptionsLoading(false);
+      });
+
+    return () => {
+      disposed = true;
+    };
+  }, [draft?.version, selectedProfile?.version]);
 
   async function run<T>(task: () => Promise<T>) {
     setBusy(true);
@@ -255,6 +317,14 @@ function App() {
   const logs = state.logs.slice(-8).reverse();
   const skinName = selectedAccount?.name.trim() || "Steve";
   const selectedServer = selectedProfile?.server.trim() || "Kein Server";
+  const minecraftVersionOptions = useMemo(
+    () => mergeSelectedOption(versionOptions.minecraft_versions, draft?.version || selectedProfile?.version),
+    [versionOptions.minecraft_versions, draft?.version, selectedProfile?.version],
+  );
+  const fabricLoaderOptions = useMemo(
+    () => mergeSelectedOption(versionOptions.fabric_loader_versions, draft?.loader_version || "latest"),
+    [versionOptions.fabric_loader_versions, draft?.loader_version],
+  );
 
   return (
     <div className="app">
@@ -467,27 +537,13 @@ function App() {
                           Name
                           <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
                         </label>
-                        <div className="two">
-                          <label>
-                            Loader
-                            <select value={draft.loader} onChange={(event) => setDraft({ ...draft, loader: event.target.value })}>
-                              <option>Fabric</option>
-                              <option>Vanilla</option>
-                            </select>
-                          </label>
-                          <label>
-                            Version
-                            <input value={draft.version} onChange={(event) => setDraft({ ...draft, version: event.target.value })} />
-                          </label>
-                        </div>
-                        <label>
-                          Loader Version
-                          <input
-                            value={draft.loader_version}
-                            placeholder="latest"
-                            onChange={(event) => setDraft({ ...draft, loader_version: event.target.value })}
-                          />
-                        </label>
+                        <VersionFields
+                          draft={draft}
+                          minecraftOptions={minecraftVersionOptions}
+                          fabricLoaderOptions={fabricLoaderOptions}
+                          loading={versionOptionsLoading}
+                          onChange={setDraft}
+                        />
                         <div className="two">
                           <label>
                             RAM
@@ -648,27 +704,13 @@ function App() {
                     Name
                     <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
                   </label>
-                  <div className="two">
-                    <label>
-                      Loader
-                      <select value={draft.loader} onChange={(event) => setDraft({ ...draft, loader: event.target.value })}>
-                        <option>Fabric</option>
-                        <option>Vanilla</option>
-                      </select>
-                    </label>
-                    <label>
-                      Version
-                      <input value={draft.version} onChange={(event) => setDraft({ ...draft, version: event.target.value })} />
-                    </label>
-                  </div>
-                  <label>
-                    Loader Version
-                    <input
-                      value={draft.loader_version}
-                      placeholder="latest"
-                      onChange={(event) => setDraft({ ...draft, loader_version: event.target.value })}
-                    />
-                  </label>
+                  <VersionFields
+                    draft={draft}
+                    minecraftOptions={minecraftVersionOptions}
+                    fabricLoaderOptions={fabricLoaderOptions}
+                    loading={versionOptionsLoading}
+                    onChange={setDraft}
+                  />
                   <div className="two">
                     <label>
                       RAM
@@ -750,6 +792,72 @@ function App() {
         </section>
       </main>
     </div>
+  );
+}
+
+type VersionFieldsProps = {
+  draft: Profile;
+  minecraftOptions: string[];
+  fabricLoaderOptions: string[];
+  loading: boolean;
+  onChange: (profile: Profile) => void;
+};
+
+function VersionFields({ draft, minecraftOptions, fabricLoaderOptions, loading, onChange }: VersionFieldsProps) {
+  function updateLoader(loader: string) {
+    onChange({
+      ...draft,
+      loader,
+      loader_version: loader === "Fabric" ? draft.loader_version || "latest" : "",
+    });
+  }
+
+  return (
+    <>
+      <div className="two">
+        <label>
+          Loader
+          <select value={draft.loader} onChange={(event) => updateLoader(event.target.value)}>
+            <option>Fabric</option>
+            <option>Vanilla</option>
+          </select>
+        </label>
+        <label>
+          Minecraft Version
+          <select
+            value={draft.version}
+            onChange={(event) =>
+              onChange({
+                ...draft,
+                version: event.target.value,
+                loader_version: draft.loader === "Fabric" ? "latest" : "",
+              })
+            }
+          >
+            {minecraftOptions.map((version) => (
+              <option key={version} value={version}>
+                {formatMinecraftVersion(version)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label>
+        Fabric Loader
+        <select
+          value={draft.loader_version || "latest"}
+          disabled={draft.loader !== "Fabric"}
+          onChange={(event) => onChange({ ...draft, loader_version: event.target.value })}
+        >
+          {fabricLoaderOptions.map((version) => (
+            <option key={version} value={version}>
+              {formatFabricLoaderVersion(version)}
+            </option>
+          ))}
+        </select>
+        {loading && <span className="field-hint">Versionen werden geladen...</span>}
+      </label>
+    </>
   );
 }
 

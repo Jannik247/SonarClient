@@ -417,6 +417,17 @@ input:focus {
   box-shadow: 0 0 0 3px rgba(42, 204, 230, 0.1);
 }
 
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.field-hint {
+  color: #7eddea;
+  font-size: 11px;
+  font-weight: 800;
+}
+
 .ghost,
 .chrome,
 .primary {
